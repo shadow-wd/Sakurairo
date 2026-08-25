@@ -76,6 +76,8 @@ foreach ($component_order as $component) {
                         )); ?>
                     </nav>
                 <?php endif; ?>
+
+                <?php do_action('sakurairo_bc_home_sidebar'); ?>
             </div>
             <?php
             break;
