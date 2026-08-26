@@ -26,7 +26,7 @@ function sakurairo_bc_style_assets(): array
 {
     return array(
         'sakurairo-bc-home-sidebar' => '/inc/blog-custom/assets/home-sidebar.css',
-        'blog-custom-tags-page' => '/inc/blog-custom/tags-page/style.css',
+        'blog-custom-taxonomy-cloud' => '/inc/blog-custom/taxonomy-cloud/style.css',
         'blog-custom-timeline' => '/inc/blog-custom/timeline/style.css',
         'blog-custom-gallery-page' => '/inc/blog-custom/gallery-page/style.css',
     );
@@ -150,7 +150,7 @@ function sakurairo_bc_get_profile_count_links(): array
 {
     return array(
         'posts' => home_url('/timeline/'),
-        'categories' => home_url('/categories/'),
+        'categories' => home_url('/category/'),
         'tags' => home_url('/tag/'),
     );
 }
