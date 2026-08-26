@@ -6,6 +6,7 @@ if (!defined('ABSPATH')) {
 
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/stats.php';
+require_once __DIR__ . '/shuoshuo/bootstrap.php';
 
 function sakurairo_bc_is_enabled(): bool
 {
@@ -29,6 +30,7 @@ function sakurairo_bc_style_assets(): array
         'blog-custom-taxonomy-cloud' => '/inc/blog-custom/taxonomy-cloud/style.css',
         'blog-custom-timeline' => '/inc/blog-custom/timeline/style.css',
         'blog-custom-gallery-page' => '/inc/blog-custom/gallery-page/style.css',
+        'blog-custom-shuoshuo' => '/inc/blog-custom/shuoshuo/style.css',
     );
 }
 

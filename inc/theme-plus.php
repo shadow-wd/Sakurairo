@@ -282,9 +282,11 @@ function the_headPattern(){
     $full_image_url = !empty($full_image_url) ? $full_image_url[0] : null;
     $t .= the_title( '<span><h1 class="entry-title" style="' . esc_attr($title_style) . '">', '</h1></span>', false);
   }elseif(is_archive()){
-    $full_image_url = z_taxonomy_image_url();
+    $full_image_url = apply_filters('sakurairo_archive_pattern_image_url', z_taxonomy_image_url());
     $des = category_description() ? category_description() : ''; // 描述
-    $t .= '<h1 class="cat-title">'.single_cat_title('', false).'</h1>';
+    $des = apply_filters('sakurairo_archive_pattern_description', $des);
+    $archive_title = apply_filters('sakurairo_archive_pattern_title', single_cat_title('', false));
+    $t .= '<h1 class="cat-title">'.$archive_title.'</h1>';
     $t .= ' <span class="cat-des">'.$des.'</span>';
   }elseif(is_search()){
     $full_image_url = get_random_bg_url();
