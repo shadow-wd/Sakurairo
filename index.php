@@ -36,7 +36,7 @@ foreach ($component_order as $component) {
         // 文章列表
         case 'primary':
             ?>
-            <div id="primary" class="content-area">
+            <div id="primary" class="content-area<?php echo sakurairo_bc_is_enabled() ? ' sakurairo-bc-layout' : ''; ?>">
                 <main id="main" class="site-main" role="main">
                     <h1 class="main-title posts-area-title">
                         <i class="<?php echo esc_attr(iro_opt('post_area_icon', 'fa-regular fa-bookmark')); ?>" aria-hidden="true"></i>
@@ -76,6 +76,8 @@ foreach ($component_order as $component) {
                         )); ?>
                     </nav>
                 <?php endif; ?>
+
+                <?php do_action('sakurairo_bc_home_sidebar'); ?>
             </div>
             <?php
             break;
