@@ -111,7 +111,7 @@ function sakurairo_bc_get_profile_count_links(): array
 {
     return array(
         'posts' => home_url('/timeline/'),
-        'categories' => home_url('/category/'),
+        'categories' => home_url('/categories/'),
         'tags' => home_url('/tag/'),
     );
 }
