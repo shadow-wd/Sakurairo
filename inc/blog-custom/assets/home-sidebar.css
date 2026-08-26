@@ -1,4 +1,4 @@
-body.sakurairo-bc-enabled #primary {
+#primary.sakurairo-bc-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 290px;
   column-gap: 22px;
@@ -8,10 +8,10 @@ body.sakurairo-bc-enabled #primary {
   transform: translateX(-50%);
 }
 
-body.sakurairo-bc-enabled #primary > #main,
-body.sakurairo-bc-enabled #primary > #pagination,
-body.sakurairo-bc-enabled #primary > #add_post,
-body.sakurairo-bc-enabled #primary > .traditional-pagination {
+#primary.sakurairo-bc-layout > #main,
+#primary.sakurairo-bc-layout > #pagination,
+#primary.sakurairo-bc-layout > #add_post,
+#primary.sakurairo-bc-layout > .traditional-pagination {
   grid-column: 1;
   min-width: 0;
 }
@@ -379,7 +379,7 @@ body.dark .sakurairo-bc-tags a:focus-visible {
 }
 
 @media (max-width: 1160px) {
-  body.sakurairo-bc-enabled #primary {
+  #primary.sakurairo-bc-layout {
     display: block;
     width: 100%;
     margin-left: 0;

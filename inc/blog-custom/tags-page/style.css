@@ -1,11 +1,9 @@
-body.blog-custom-tags-page .site-content {
-  max-width: none;
-  padding-right: 20px;
-  padding-left: 20px;
-}
-
 .blog-custom-tags-page-content {
-  width: 100%;
+  position: relative;
+  left: 50%;
+  width: calc(100vw - 40px);
+  max-width: none;
+  transform: translateX(-50%);
 }
 
 .blog-custom-tags-page-main {
@@ -154,9 +152,8 @@ body.dark .blog-custom-tags-page-empty {
 }
 
 @media (max-width: 860px) {
-  body.blog-custom-tags-page .site-content {
-    padding-right: 12px;
-    padding-left: 12px;
+  .blog-custom-tags-page-content {
+    width: calc(100vw - 24px);
   }
 
   .blog-custom-tags-page-main {

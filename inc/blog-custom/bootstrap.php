@@ -22,24 +22,63 @@ function sakurairo_bc_body_class(array $classes): array
 }
 add_filter('body_class', 'sakurairo_bc_body_class');
 
-function sakurairo_bc_enqueue_assets(): void
+function sakurairo_bc_style_assets(): array
 {
-    if (!sakurairo_bc_is_enabled()) {
-        return;
-    }
-
-    $relative_path = '/inc/blog-custom/assets/home-sidebar.css';
-    $file_path = get_template_directory() . $relative_path;
-    $version = file_exists($file_path) ? (string) filemtime($file_path) : IRO_VERSION;
-
-    wp_enqueue_style(
-        'sakurairo-bc-home-sidebar',
-        get_template_directory_uri() . $relative_path,
-        array(),
-        $version
+    return array(
+        'sakurairo-bc-home-sidebar' => '/inc/blog-custom/assets/home-sidebar.css',
+        'blog-custom-tags-page' => '/inc/blog-custom/tags-page/style.css',
+        'blog-custom-timeline' => '/inc/blog-custom/timeline/style.css',
+        'blog-custom-gallery-page' => '/inc/blog-custom/gallery-page/style.css',
     );
 }
-add_action('wp_enqueue_scripts', 'sakurairo_bc_enqueue_assets', 20);
+
+function sakurairo_bc_register_assets(): void
+{
+    foreach (sakurairo_bc_style_assets() as $handle => $relative_path) {
+        $file_path = get_template_directory() . $relative_path;
+        if (!file_exists($file_path)) {
+            continue;
+        }
+
+        wp_register_style(
+            $handle,
+            get_template_directory_uri() . $relative_path,
+            array(),
+            (string) filemtime($file_path)
+        );
+    }
+
+    $gallery_script = '/inc/blog-custom/gallery-page/gallery.js';
+    $gallery_script_path = get_template_directory() . $gallery_script;
+    $lightbox = (string) iro_opt('lightbox', 'off');
+    if (file_exists($gallery_script_path) && !in_array($lightbox, array('baguetteBox', 'fancybox', 'lightgallery'), true)) {
+        wp_enqueue_script(
+            'blog-custom-gallery-page',
+            get_template_directory_uri() . $gallery_script,
+            array(),
+            (string) filemtime($gallery_script_path),
+            true
+        );
+    }
+}
+add_action('wp_enqueue_scripts', 'sakurairo_bc_register_assets', 20);
+
+function sakurairo_bc_print_styles(): void
+{
+    $handles = array();
+
+    foreach (array_keys(sakurairo_bc_style_assets()) as $handle) {
+        if (wp_style_is($handle, 'registered')) {
+            wp_enqueue_style($handle);
+            $handles[] = $handle;
+        }
+    }
+
+    if ($handles) {
+        wp_print_styles($handles);
+    }
+}
+add_action('wp_head', 'sakurairo_bc_print_styles', 10);
 
 function sakurairo_bc_render_home_sidebar(): void
 {

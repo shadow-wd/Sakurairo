@@ -9,14 +9,6 @@ function blog_custom_tags_page_prepare(): void
     add_filter('body_class', 'blog_custom_tags_page_body_class');
     add_filter('post_thumbnail_id', 'blog_custom_tags_page_cover_thumbnail_id', 10, 2);
     add_filter('image_downsize', 'blog_custom_tags_page_cover_image', 10, 3);
-
-    $style_path = get_template_directory() . '/inc/blog-custom/tags-page/style.css';
-    wp_enqueue_style(
-        'blog-custom-tags-page',
-        get_template_directory_uri() . '/inc/blog-custom/tags-page/style.css',
-        array(),
-        file_exists($style_path) ? (string) filemtime($style_path) : null
-    );
 }
 
 function blog_custom_tags_page_body_class(array $classes): array
