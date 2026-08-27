@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/shuoshuo/bootstrap.php';
+require_once __DIR__ . '/about/bootstrap.php';
 
 function sakurairo_bc_is_enabled(): bool
 {
