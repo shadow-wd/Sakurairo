@@ -251,10 +251,10 @@ function blog_custom_shuoshuo_emotion(): array
 function blog_custom_shuoshuo_lightbox_mode(): string
 {
     $mode = (string) iro_opt('lightbox', 'off');
-    return in_array($mode, array('baguetteBox', 'fancybox', 'lightgallery'), true) ? $mode : 'off';
+    return in_array($mode, array('baguetteBox', 'fancybox'), true) ? $mode : 'fallback';
 }
 
-function blog_custom_shuoshuo_render_image(int $attachment_id, string $mode, int $hidden_count): void
+function blog_custom_shuoshuo_render_image(int $attachment_id, string $mode, int $hidden_count, string $group): void
 {
     $full_url = wp_get_attachment_image_url($attachment_id, 'full');
     if (!$full_url) {
@@ -263,29 +263,26 @@ function blog_custom_shuoshuo_render_image(int $attachment_id, string $mode, int
 
     $alt = trim((string) get_post_meta($attachment_id, '_wp_attachment_image_alt', true));
     $alt = $alt !== '' ? $alt : (string) get_the_title($attachment_id);
+    $caption = trim((string) wp_get_attachment_caption($attachment_id));
     $image = wp_get_attachment_image($attachment_id, 'medium_large', false, array(
         'class' => 'blog-custom-shuoshuo-image',
-        'alt' => $alt,
+        'alt' => $mode === 'baguetteBox' ? $caption : $alt,
         'loading' => 'lazy',
         'decoding' => 'async',
     ));
     ?>
     <figure class="blog-custom-shuoshuo-photo">
-        <?php if ($mode === 'lightgallery') : ?>
-            <?php echo wp_get_attachment_image($attachment_id, 'medium_large', false, array(
-                'class' => 'blog-custom-shuoshuo-image',
-                'alt' => $alt,
-                'loading' => 'lazy',
-                'decoding' => 'async',
-                'data-src' => $full_url,
-                'role' => 'button',
-                'tabindex' => '0',
-            )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-        <?php else : ?>
-            <a class="blog-custom-shuoshuo-photo-link<?php echo $mode === 'fancybox' ? ' fancybox' : ''; ?>" href="<?php echo esc_url($full_url); ?>" data-no-pjax<?php if ($mode === 'fancybox') : ?> data-fancybox="blog-custom-shuoshuo"<?php endif; ?>>
-                <?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </a>
-        <?php endif; ?>
+        <a
+            class="blog-custom-shuoshuo-photo-link<?php echo $mode === 'fancybox' ? ' fancybox' : ''; ?>"
+            href="<?php echo esc_url($full_url); ?>"
+            data-no-pjax
+            data-caption="<?php echo esc_attr($caption); ?>"
+            <?php if ($mode === 'fancybox') : ?>data-fancybox="<?php echo esc_attr($group); ?>"<?php endif; ?>
+            <?php if ($mode === 'fallback') : ?>data-blog-custom-gallery-fallback aria-haspopup="dialog"<?php endif; ?>
+            aria-label="<?php echo esc_attr($alt); ?>"
+        >
+            <?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </a>
         <?php if ($hidden_count > 0) : ?>
             <span class="blog-custom-shuoshuo-photo-more" data-count="<?php echo esc_attr(number_format_i18n($hidden_count)); ?>" aria-hidden="true"></span>
         <?php endif; ?>
@@ -305,6 +302,7 @@ function blog_custom_shuoshuo_render_item(): void
     $image_count = count($visible_image_ids);
     $emotion = blog_custom_shuoshuo_emotion();
     $mode = blog_custom_shuoshuo_lightbox_mode();
+    $group = 'blog-custom-shuoshuo-' . $post_id;
     ?>
     <article id="post-<?php echo esc_attr((string) $post_id); ?>" <?php post_class('blog-custom-shuoshuo-item'); ?>>
         <a class="blog-custom-shuoshuo-avatar" href="<?php echo esc_url($author_url); ?>" aria-label="<?php echo esc_attr($author_name); ?>">
@@ -327,14 +325,25 @@ function blog_custom_shuoshuo_render_item(): void
                 <?php endif; ?>
 
                 <?php if ($visible_image_ids) : ?>
-                    <div class="blog-custom-shuoshuo-images blog-custom-shuoshuo-images--count-<?php echo esc_attr((string) $image_count); ?>" data-blog-custom-shuoshuo-lightbox="<?php echo esc_attr($mode); ?>">
+                    <div class="blog-custom-shuoshuo-images blog-custom-shuoshuo-images--count-<?php echo esc_attr((string) $image_count); ?><?php echo $mode === 'baguetteBox' ? ' entry-content' : ''; ?>" data-blog-custom-shuoshuo-lightbox="<?php echo esc_attr($mode); ?>"<?php if ($mode === 'fallback') : ?> data-blog-custom-gallery-lightbox="fallback"<?php endif; ?>>
                         <?php foreach ($visible_image_ids as $index => $attachment_id) : ?>
-                            <?php blog_custom_shuoshuo_render_image($attachment_id, $mode, $index === 8 ? $hidden_count : 0); ?>
+                            <?php blog_custom_shuoshuo_render_image($attachment_id, $mode, $index === 8 ? $hidden_count : 0, $group); ?>
                         <?php endforeach; ?>
                         <?php if ($hidden_count > 0) : ?>
                             <span class="screen-reader-text"><?php echo esc_html(sprintf('另有 %s 张图片未显示', number_format_i18n($hidden_count))); ?></span>
                         <?php endif; ?>
                     </div>
+                    <?php if ($mode === 'fallback') : ?>
+                        <div class="blog-custom-gallery-lightbox" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr(sprintf('%s的说说图片', $author_name)); ?>" hidden>
+                            <button class="blog-custom-gallery-lightbox-close" type="button" aria-label="<?php esc_attr_e('关闭', 'sakurairo'); ?>"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            <button class="blog-custom-gallery-lightbox-prev" type="button" aria-label="<?php esc_attr_e('上一张', 'sakurairo'); ?>"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
+                            <figure class="blog-custom-gallery-lightbox-figure">
+                                <img src="" alt="">
+                                <figcaption></figcaption>
+                            </figure>
+                            <button class="blog-custom-gallery-lightbox-next" type="button" aria-label="<?php esc_attr_e('下一张', 'sakurairo'); ?>"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
             <?php endif; ?>
 

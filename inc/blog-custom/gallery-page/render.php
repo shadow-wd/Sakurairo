@@ -203,11 +203,15 @@ function blog_custom_gallery_page_render_detail_item(int $attachment_id, array $
             <a
                 class="blog-custom-gallery-photo-link<?php echo $mode === 'fancybox' ? ' fancybox' : ''; ?>"
                 href="<?php echo esc_url($full_url); ?>"
-                <?php if ($mode === 'fancybox') : ?>data-fancybox="blog-custom-gallery-<?php echo esc_attr($album['slug']); ?>" data-caption="<?php echo esc_attr($caption); ?>"<?php endif; ?>
+                data-caption="<?php echo esc_attr($caption); ?>"
+                <?php if ($mode === 'fancybox') : ?>data-fancybox="blog-custom-gallery-<?php echo esc_attr($album['slug']); ?>"<?php endif; ?>
                 <?php if ($mode === 'fallback') : ?>data-blog-custom-gallery-fallback aria-haspopup="dialog"<?php endif; ?>
                 aria-label="<?php echo esc_attr($label); ?>"
             >
-                <?php echo blog_custom_gallery_page_image($attachment_id, $album['title'], array('class' => 'blog-custom-gallery-photo-image')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php echo blog_custom_gallery_page_image($attachment_id, $album['title'], array(
+                    'class' => 'blog-custom-gallery-photo-image',
+                    'alt' => $mode === 'baguetteBox' ? $caption : $alt,
+                )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </a>
         <?php endif; ?>
     </figure>

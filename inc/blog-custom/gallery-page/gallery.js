@@ -1,7 +1,79 @@
 (function () {
+  if (window.blogCustomGalleryLightbox) {
+    window.blogCustomGalleryLightbox.init();
+    return;
+  }
+
   var activeController = null;
+  var controllers = [];
+  var scrollLock = null;
+
+  function lockPage() {
+    if (scrollLock) {
+      return;
+    }
+
+    var body = document.body;
+    var root = document.documentElement;
+    scrollLock = {
+      x: window.scrollX || window.pageXOffset || 0,
+      y: window.scrollY || window.pageYOffset || 0,
+      rootOverflow: root.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      bodyOverflow: body.style.overflow
+    };
+
+    root.classList.add('blog-custom-gallery-lightbox-open');
+    body.classList.add('blog-custom-gallery-lightbox-open');
+    root.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = '-' + scrollLock.y + 'px';
+    body.style.left = '-' + scrollLock.x + 'px';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+  }
+
+  function unlockPage() {
+    if (!scrollLock) {
+      return;
+    }
+
+    var body = document.body;
+    var root = document.documentElement;
+    var position = scrollLock;
+    scrollLock = null;
+
+    root.classList.remove('blog-custom-gallery-lightbox-open');
+    body.classList.remove('blog-custom-gallery-lightbox-open');
+    root.style.overflow = position.rootOverflow;
+    body.style.position = position.bodyPosition;
+    body.style.top = position.bodyTop;
+    body.style.left = position.bodyLeft;
+    body.style.right = position.bodyRight;
+    body.style.width = position.bodyWidth;
+    body.style.overflow = position.bodyOverflow;
+    window.scrollTo(position.x, position.y);
+  }
+
+  function cleanControllers() {
+    controllers = controllers.filter(function (controller) {
+      if (document.contains(controller.grid)) {
+        return true;
+      }
+      if (controller.lightbox.parentNode) {
+        controller.lightbox.parentNode.removeChild(controller.lightbox);
+      }
+      return false;
+    });
+  }
 
   function initGallery() {
+    cleanControllers();
     document.querySelectorAll('[data-blog-custom-gallery-lightbox="fallback"]').forEach(function (grid) {
       if (grid.dataset.galleryInitialized === 'true') {
         return;
@@ -21,34 +93,54 @@
       var currentIndex = 0;
       var lastFocus = null;
       var touchStartX = 0;
+      var controller = null;
+
+      lightbox.dataset.blogCustomGalleryDetached = 'true';
+      document.body.appendChild(lightbox);
 
       function show(index) {
         currentIndex = (index + links.length) % links.length;
         var link = links[currentIndex];
         var thumbnail = link.querySelector('img');
+        var captionText = (link.getAttribute('data-caption') || '').trim();
         image.src = link.href;
         image.alt = thumbnail ? thumbnail.alt : '';
-        caption.textContent = link.getAttribute('aria-label') || '';
+        caption.textContent = captionText;
+        caption.hidden = captionText === '';
       }
 
       function open(index) {
+        if (activeController && activeController !== controller) {
+          activeController.close(false);
+        }
         lastFocus = document.activeElement;
         show(index);
+        lockPage();
         lightbox.hidden = false;
-        document.documentElement.classList.add('blog-custom-gallery-lightbox-open');
-        activeController = { close: close, show: show, getIndex: function () { return currentIndex; } };
-        closeButton.focus();
+        activeController = controller;
+        closeButton.focus({ preventScroll: true });
       }
 
       function close(restoreFocus) {
         lightbox.hidden = true;
         image.removeAttribute('src');
-        document.documentElement.classList.remove('blog-custom-gallery-lightbox-open');
-        activeController = null;
+        if (activeController === controller) {
+          activeController = null;
+          unlockPage();
+        }
         if (restoreFocus !== false && lastFocus && document.contains(lastFocus)) {
-          lastFocus.focus();
+          lastFocus.focus({ preventScroll: true });
         }
       }
+
+      controller = {
+        grid: grid,
+        lightbox: lightbox,
+        close: close,
+        show: show,
+        getIndex: function () { return currentIndex; }
+      };
+      controllers.push(controller);
 
       links.forEach(function (link, index) {
         link.addEventListener('click', function (event) {
@@ -91,7 +183,21 @@
     }
   });
 
+  window.blogCustomGalleryLightbox = {
+    init: initGallery,
+    close: function () {
+      if (activeController) {
+        activeController.close(false);
+      }
+    }
+  };
+
   document.addEventListener('DOMContentLoaded', initGallery);
+  document.addEventListener('pjax:send', function () {
+    if (activeController) {
+      activeController.close(false);
+    }
+  });
   document.addEventListener('pjax:complete', function () {
     if (activeController) {
       activeController.close(false);

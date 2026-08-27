@@ -52,8 +52,7 @@ function sakurairo_bc_register_assets(): void
 
     $gallery_script = '/inc/blog-custom/gallery-page/gallery.js';
     $gallery_script_path = get_template_directory() . $gallery_script;
-    $lightbox = (string) iro_opt('lightbox', 'off');
-    if (file_exists($gallery_script_path) && !in_array($lightbox, array('baguetteBox', 'fancybox', 'lightgallery'), true)) {
+    if (file_exists($gallery_script_path)) {
         wp_enqueue_script(
             'blog-custom-gallery-page',
             get_template_directory_uri() . $gallery_script,

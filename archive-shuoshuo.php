@@ -14,7 +14,7 @@ if ($wp_query instanceof WP_Query) {
 
 <div id="primary" class="blog-custom-shuoshuo-page-content content-area">
     <main id="main" class="blog-custom-shuoshuo-main site-main" role="main">
-        <section class="entry-content blog-custom-shuoshuo-stream" aria-label="<?php esc_attr_e('说说', 'sakurairo'); ?>">
+        <section class="blog-custom-shuoshuo-stream" aria-label="<?php esc_attr_e('说说', 'sakurairo'); ?>">
             <?php if (have_posts()) : ?>
                 <?php while (have_posts()) : the_post(); ?>
                     <?php blog_custom_shuoshuo_render_item(); ?>
