@@ -74,99 +74,101 @@
 
   function initGallery() {
     cleanControllers();
-    document.querySelectorAll('[data-blog-custom-gallery-lightbox="fallback"]').forEach(function (grid) {
-      if (grid.dataset.galleryInitialized === 'true') {
-        return;
-      }
-
-      var links = Array.prototype.slice.call(grid.querySelectorAll('[data-blog-custom-gallery-fallback]'));
-      var lightbox = grid.parentElement.querySelector('.blog-custom-gallery-lightbox');
-      if (!links.length || !lightbox) {
-        return;
-      }
-
-      var image = lightbox.querySelector('img');
-      var caption = lightbox.querySelector('figcaption');
-      var closeButton = lightbox.querySelector('.blog-custom-gallery-lightbox-close');
-      var previousButton = lightbox.querySelector('.blog-custom-gallery-lightbox-prev');
-      var nextButton = lightbox.querySelector('.blog-custom-gallery-lightbox-next');
-      var currentIndex = 0;
-      var lastFocus = null;
-      var touchStartX = 0;
-      var controller = null;
-
-      lightbox.dataset.blogCustomGalleryDetached = 'true';
-      document.body.appendChild(lightbox);
-
-      function show(index) {
-        currentIndex = (index + links.length) % links.length;
-        var link = links[currentIndex];
-        var thumbnail = link.querySelector('img');
-        var captionText = (link.getAttribute('data-caption') || '').trim();
-        image.src = link.href;
-        image.alt = thumbnail ? thumbnail.alt : '';
-        caption.textContent = captionText;
-        caption.hidden = captionText === '';
-      }
-
-      function open(index) {
-        if (activeController && activeController !== controller) {
-          activeController.close(false);
+    document.querySelectorAll('.sakurairo-gallery-page.blog-custom-gallery-content').forEach(function (galleryPage) {
+      galleryPage.querySelectorAll('[data-blog-custom-gallery-lightbox="fallback"]').forEach(function (grid) {
+        if (grid.dataset.galleryInitialized === 'true') {
+          return;
         }
-        lastFocus = document.activeElement;
-        show(index);
-        lockPage();
-        lightbox.hidden = false;
-        activeController = controller;
-        closeButton.focus({ preventScroll: true });
-      }
 
-      function close(restoreFocus) {
-        lightbox.hidden = true;
-        image.removeAttribute('src');
-        if (activeController === controller) {
-          activeController = null;
-          unlockPage();
+        var links = Array.prototype.slice.call(grid.querySelectorAll('[data-blog-custom-gallery-fallback]'));
+        var lightbox = grid.parentElement.querySelector('.blog-custom-gallery-lightbox');
+        if (!links.length || !lightbox) {
+          return;
         }
-        if (restoreFocus !== false && lastFocus && document.contains(lastFocus)) {
-          lastFocus.focus({ preventScroll: true });
+
+        var image = lightbox.querySelector('img');
+        var caption = lightbox.querySelector('figcaption');
+        var closeButton = lightbox.querySelector('.blog-custom-gallery-lightbox-close');
+        var previousButton = lightbox.querySelector('.blog-custom-gallery-lightbox-prev');
+        var nextButton = lightbox.querySelector('.blog-custom-gallery-lightbox-next');
+        var currentIndex = 0;
+        var lastFocus = null;
+        var touchStartX = 0;
+        var controller = null;
+
+        lightbox.dataset.blogCustomGalleryDetached = 'true';
+        document.body.appendChild(lightbox);
+
+        function show(index) {
+          currentIndex = (index + links.length) % links.length;
+          var link = links[currentIndex];
+          var thumbnail = link.querySelector('img');
+          var captionText = (link.getAttribute('data-caption') || '').trim();
+          image.src = link.href;
+          image.alt = thumbnail ? thumbnail.alt : '';
+          caption.textContent = captionText;
+          caption.hidden = captionText === '';
         }
-      }
 
-      controller = {
-        grid: grid,
-        lightbox: lightbox,
-        close: close,
-        show: show,
-        getIndex: function () { return currentIndex; }
-      };
-      controllers.push(controller);
+        function open(index) {
+          if (activeController && activeController !== controller) {
+            activeController.close(false);
+          }
+          lastFocus = document.activeElement;
+          show(index);
+          lockPage();
+          lightbox.hidden = false;
+          activeController = controller;
+          closeButton.focus({ preventScroll: true });
+        }
 
-      links.forEach(function (link, index) {
-        link.addEventListener('click', function (event) {
-          event.preventDefault();
-          open(index);
+        function close(restoreFocus) {
+          lightbox.hidden = true;
+          image.removeAttribute('src');
+          if (activeController === controller) {
+            activeController = null;
+            unlockPage();
+          }
+          if (restoreFocus !== false && lastFocus && document.contains(lastFocus)) {
+            lastFocus.focus({ preventScroll: true });
+          }
+        }
+
+        controller = {
+          grid: grid,
+          lightbox: lightbox,
+          close: close,
+          show: show,
+          getIndex: function () { return currentIndex; }
+        };
+        controllers.push(controller);
+
+        links.forEach(function (link, index) {
+          link.addEventListener('click', function (event) {
+            event.preventDefault();
+            open(index);
+          });
         });
-      });
 
-      closeButton.addEventListener('click', close);
-      previousButton.addEventListener('click', function () { show(currentIndex - 1); });
-      nextButton.addEventListener('click', function () { show(currentIndex + 1); });
-      lightbox.addEventListener('click', function (event) {
-        if (event.target === lightbox) {
-          close();
-        }
+        closeButton.addEventListener('click', close);
+        previousButton.addEventListener('click', function () { show(currentIndex - 1); });
+        nextButton.addEventListener('click', function () { show(currentIndex + 1); });
+        lightbox.addEventListener('click', function (event) {
+          if (event.target === lightbox) {
+            close();
+          }
+        });
+        lightbox.addEventListener('touchstart', function (event) {
+          touchStartX = event.changedTouches[0].clientX;
+        }, { passive: true });
+        lightbox.addEventListener('touchend', function (event) {
+          var distance = event.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(distance) > 45) {
+            show(currentIndex + (distance < 0 ? 1 : -1));
+          }
+        }, { passive: true });
+        grid.dataset.galleryInitialized = 'true';
       });
-      lightbox.addEventListener('touchstart', function (event) {
-        touchStartX = event.changedTouches[0].clientX;
-      }, { passive: true });
-      lightbox.addEventListener('touchend', function (event) {
-        var distance = event.changedTouches[0].clientX - touchStartX;
-        if (Math.abs(distance) > 45) {
-          show(currentIndex + (distance < 0 ? 1 : -1));
-        }
-      }, { passive: true });
-      grid.dataset.galleryInitialized = 'true';
     });
   }
 

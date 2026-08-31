@@ -30,7 +30,6 @@ function sakurairo_bc_style_assets(): array
         'sakurairo-bc-home-sidebar' => '/inc/blog-custom/assets/home-sidebar.css',
         'blog-custom-taxonomy-cloud' => '/inc/blog-custom/taxonomy-cloud/style.css',
         'blog-custom-timeline' => '/inc/blog-custom/timeline/style.css',
-        'blog-custom-gallery-page' => '/inc/blog-custom/gallery-page/style.css',
         'blog-custom-shuoshuo' => '/inc/blog-custom/shuoshuo/style.css',
     );
 }
@@ -48,18 +47,6 @@ function sakurairo_bc_register_assets(): void
             get_template_directory_uri() . $relative_path,
             array(),
             (string) filemtime($file_path)
-        );
-    }
-
-    $gallery_script = '/inc/blog-custom/gallery-page/gallery.js';
-    $gallery_script_path = get_template_directory() . $gallery_script;
-    if (file_exists($gallery_script_path)) {
-        wp_enqueue_script(
-            'blog-custom-gallery-page',
-            get_template_directory_uri() . $gallery_script,
-            array(),
-            (string) filemtime($gallery_script_path),
-            true
         );
     }
 }

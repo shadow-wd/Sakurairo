@@ -19,7 +19,45 @@ function blog_custom_gallery_page_prepare(?array $album): void
 function blog_custom_gallery_page_body_class(array $classes): array
 {
     $classes[] = 'blog-custom-gallery-page';
+    $classes[] = 'sakurairo-gallery-page';
     return $classes;
+}
+
+/**
+ * Print gallery assets inside the gallery response. This preserves Sakurairo's
+ * PJAX navigation while ensuring other pages never load these files.
+ */
+function blog_custom_gallery_page_print_assets(): void
+{
+    $assets = array(
+        'style' => '/inc/blog-custom/gallery-page/style.css',
+        'script' => '/inc/blog-custom/gallery-page/gallery.js',
+    );
+
+    $style_path = get_template_directory() . $assets['style'];
+    if (is_readable($style_path)) {
+        wp_register_style(
+            'blog-custom-gallery-page',
+            get_template_directory_uri() . $assets['style'],
+            array(),
+            (string) filemtime($style_path)
+        );
+        wp_enqueue_style('blog-custom-gallery-page');
+        wp_print_styles(array('blog-custom-gallery-page'));
+    }
+
+    $script_path = get_template_directory() . $assets['script'];
+    if (is_readable($script_path)) {
+        wp_register_script(
+            'blog-custom-gallery-page',
+            get_template_directory_uri() . $assets['script'],
+            array(),
+            (string) filemtime($script_path),
+            false
+        );
+        wp_enqueue_script('blog-custom-gallery-page');
+        wp_print_scripts(array('blog-custom-gallery-page'));
+    }
 }
 
 function blog_custom_gallery_page_header_title(string $title, int $post_id): string
@@ -91,22 +129,46 @@ function blog_custom_gallery_page_image(int $attachment_id, string $album_title,
     return (string) wp_get_attachment_image($attachment_id, 'medium_large', false, $attributes);
 }
 
-function blog_custom_gallery_page_render(array $albums, ?array $album, string $requested_slug): void
+function blog_custom_gallery_page_attachment_description(int $attachment_id): string
 {
+    $attachment = get_post($attachment_id);
+    if ($attachment instanceof WP_Post) {
+        $description = trim(wp_strip_all_tags((string) $attachment->post_content, true));
+        if ($description !== '') {
+            return $description;
+        }
+    }
+
+    return trim((string) wp_get_attachment_caption($attachment_id));
+}
+
+function blog_custom_gallery_page_render_album_cover(array $album): void
+{
+    if ($album['cover_id'] > 0) {
+        echo blog_custom_gallery_page_image($album['cover_id'], $album['title'], array(
+            'class' => 'blog-custom-gallery-album-image',
+            'title' => $album['title'],
+        )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        return;
+    }
+
+    $placeholder = get_template_directory_uri() . '/inc/blog-custom/gallery-page/placeholder.svg';
+    printf(
+        '<img class="blog-custom-gallery-album-image" src="%s" alt="%s" loading="lazy" decoding="async">',
+        esc_url($placeholder),
+        esc_attr($album['title'])
+    );
+}
+
+function blog_custom_gallery_page_render(array $albums, ?array $album): void
+{
+    blog_custom_gallery_page_print_assets();
     ?>
-    <div id="primary" class="blog-custom-gallery-content content-area">
+    <div id="primary" class="sakurairo-gallery-page blog-custom-gallery-content content-area">
         <main id="main" class="blog-custom-gallery-main site-main" role="main">
             <section class="blog-custom-gallery-card" aria-label="<?php echo esc_attr($album ? $album['title'] : get_the_title(get_queried_object_id())); ?>">
                 <?php if ($album) : ?>
                     <?php blog_custom_gallery_page_render_detail($album); ?>
-                <?php elseif ($requested_slug !== '') : ?>
-                    <div class="blog-custom-gallery-empty">
-                        <p><?php esc_html_e('未找到该相册', 'sakurairo'); ?></p>
-                        <a class="blog-custom-gallery-back" href="<?php echo esc_url(get_permalink(get_queried_object_id())); ?>">
-                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                            <?php esc_html_e('返回全部相册', 'sakurairo'); ?>
-                        </a>
-                    </div>
                 <?php else : ?>
                     <?php blog_custom_gallery_page_render_index($albums); ?>
                 <?php endif; ?>
@@ -128,7 +190,7 @@ function blog_custom_gallery_page_render_index(array $albums): void
             <?php $album_url = add_query_arg('album', $album['slug'], get_permalink(get_queried_object_id())); ?>
             <article class="blog-custom-gallery-album" role="listitem">
                 <a class="blog-custom-gallery-album-link" href="<?php echo esc_url($album_url); ?>" aria-label="<?php echo esc_attr($album['title']); ?>">
-                    <?php echo blog_custom_gallery_page_image($album['cover_id'], $album['title'], array('class' => 'blog-custom-gallery-album-image')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php blog_custom_gallery_page_render_album_cover($album); ?>
                     <span class="blog-custom-gallery-album-overlay" aria-hidden="true"></span>
                     <span class="blog-custom-gallery-album-info">
                         <strong class="blog-custom-gallery-album-title"><?php echo esc_html($album['title']); ?></strong>
@@ -161,12 +223,16 @@ function blog_custom_gallery_page_render_detail(array $album): void
         </div>
     </div>
     <div class="entry-content blog-custom-gallery-detail-grid" data-blog-custom-gallery-lightbox="<?php echo esc_attr($mode); ?>" role="list">
-        <?php foreach ($album['image_ids'] as $attachment_id) : ?>
-            <?php blog_custom_gallery_page_render_detail_item($attachment_id, $album, $mode); ?>
-        <?php endforeach; ?>
+        <?php if ($album['image_ids']) : ?>
+            <?php foreach ($album['image_ids'] as $attachment_id) : ?>
+                <?php blog_custom_gallery_page_render_detail_item($attachment_id, $album, $mode); ?>
+            <?php endforeach; ?>
+        <?php else : ?>
+            <p class="blog-custom-gallery-empty"><?php esc_html_e('当前相册还没有照片', 'sakurairo'); ?></p>
+        <?php endif; ?>
     </div>
     <?php if ($mode === 'fallback') : ?>
-        <div class="blog-custom-gallery-lightbox" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr($album['title']); ?>" hidden>
+        <div class="sakurairo-gallery-page blog-custom-gallery-lightbox" role="dialog" aria-modal="true" aria-label="<?php echo esc_attr($album['title']); ?>" hidden>
             <button class="blog-custom-gallery-lightbox-close" type="button" aria-label="<?php esc_attr_e('关闭', 'sakurairo'); ?>"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <button class="blog-custom-gallery-lightbox-prev" type="button" aria-label="<?php esc_attr_e('上一张', 'sakurairo'); ?>"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
             <figure class="blog-custom-gallery-lightbox-figure">
@@ -187,8 +253,9 @@ function blog_custom_gallery_page_render_detail_item(int $attachment_id, array $
     }
 
     $alt = blog_custom_gallery_page_image_alt($attachment_id, $album['title']);
-    $caption = trim((string) wp_get_attachment_caption($attachment_id));
-    $label = $caption ?: $alt;
+    $title = trim((string) get_the_title($attachment_id));
+    $caption = blog_custom_gallery_page_attachment_description($attachment_id);
+    $label = $caption ?: ($title ?: $alt);
     ?>
     <figure class="blog-custom-gallery-photo" role="listitem">
         <?php if ($mode === 'lightgallery') : ?>
@@ -196,6 +263,7 @@ function blog_custom_gallery_page_render_detail_item(int $attachment_id, array $
                 'class' => 'blog-custom-gallery-photo-image',
                 'data-src' => $full_url,
                 'data-sub-html' => $caption,
+                'title' => $title,
                 'role' => 'button',
                 'tabindex' => '0',
             )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -210,7 +278,8 @@ function blog_custom_gallery_page_render_detail_item(int $attachment_id, array $
             >
                 <?php echo blog_custom_gallery_page_image($attachment_id, $album['title'], array(
                     'class' => 'blog-custom-gallery-photo-image',
-                    'alt' => $mode === 'baguetteBox' ? $caption : $alt,
+                    'alt' => $alt,
+                    'title' => $title,
                 )); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </a>
         <?php endif; ?>
